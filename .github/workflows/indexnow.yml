@@ -1,0 +1,60 @@
+name: IndexNow
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '**.html'
+      - 'sitemap.xml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify IndexNow
+        run: |
+          sleep 120
+          python3 - <<'PY'
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          import json
+
+          host = "studiolegale-ivanogrimaldi.it"
+          key = "4b90eb6b69424e8887347b7f8e494821"
+          base = "https://" + host
+
+          with urllib.request.urlopen(base + "/sitemap.xml") as response:
+              root = ET.fromstring(response.read())
+
+          urls = [
+              node.text.strip()
+              for node in root.findall(".//{*}url/{*}loc")
+              if node.text and node.text.startswith(base + "/")
+          ]
+
+          if not urls:
+              raise RuntimeError("No URLs found in sitemap")
+
+          data = json.dumps({
+              "host": host,
+              "key": key,
+              "keyLocation": base + "/" + key + ".txt",
+              "urlList": urls
+          }).encode("utf-8")
+
+          request = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=data,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST"
+          )
+
+          with urllib.request.urlopen(request) as response:
+              print("IndexNow HTTP status:", response.status)
+              print("Submitted URLs:", len(urls))
+          PY
