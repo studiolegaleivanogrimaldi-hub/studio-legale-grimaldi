@@ -13,6 +13,27 @@
     s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ID);
     document.head.appendChild(s);
   }
+  // Only fixed event names; never include form values or contact URLs.
+  function track(name){
+    if(choice()==='yes' && window.__grimaldiAnalyticsLoaded && typeof window.gtag==='function'){
+      window.gtag('event',name);
+    }
+  }
+  window.grimaldiTrack=function(name){
+    if(['consultation_email_prepared','consultation_start'].indexOf(name)!==-1)track(name);
+  };
+  document.addEventListener('click',function(e){
+    var a=e.target.closest && e.target.closest('a[href]');if(!a)return;
+    var href=a.getAttribute('href')||'';
+    if(/^tel:/i.test(href))track('contact_phone');
+    else if(/^mailto:/i.test(href))track('contact_email');
+    else if(/^https?:\/\/(wa\.me|(?:api\.|web\.)?whatsapp\.com)(?:\/|$)/i.test(href))track('contact_whatsapp');
+    else if(/(?:^|\/)consulenza-online\.html(?:[?#]|$)/i.test(href))track('consultation_open');
+  },true);
+  var started=false;
+  document.addEventListener('focusin',function(e){
+    if(!started && choice()==='yes' && e.target.closest && e.target.closest('#online-form')){started=true;track('consultation_start');}
+  });
   function clearAnalyticsCookies(){
     document.cookie.split(';').forEach(function(part){
       var name=part.split('=')[0].trim();
