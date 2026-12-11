@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verifica contratto export</title>
+
+<style>
+  /* Layout: una colonna stretta, una domanda per volta; il risultato mostra stato per area e elenco dei controlli. */
+  :root {
+    --bg: #F3F5F8;
+    --surface: #FFFFFF;
+    --ink: #102436;
+    --muted: #55677A;
+    --line: #D5DCE4;
+    --accent: #C79A3B;
+    --primary: #102436;
+    --on-primary: #FFFFFF;
+    --tint: #EAF0F7;
+    --ok: #17613B;      --ok-bg: #E1F2E8;
+    --warn: #8A4F00;    --warn-bg: #FBEBD0;
+    --crit: #9C1C14;    --crit-bg: #FAE1DE;
+    --bar-ok: #2E8B5B;  --bar-warn: #D08A1E;  --bar-crit: #C0392B;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0D1621; --surface: #152232; --ink: #E7EDF3; --muted: #9DAEC0; --line: #26384B;
+      --accent: #D8B05A; --primary: #D8B05A; --on-primary: #102436; --tint: #1B2D42;
+      --ok: #86D6A6; --ok-bg: #143325; --warn: #F0B65E; --warn-bg: #3A2A10; --crit: #F4A097; --crit-bg: #402019;
+      --bar-ok: #3FA874; --bar-warn: #D9972B; --bar-crit: #D8574A;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0D1621; --surface: #152232; --ink: #E7EDF3; --muted: #9DAEC0; --line: #26384B;
+    --accent: #D8B05A; --primary: #D8B05A; --on-primary: #102436; --tint: #1B2D42;
+    --ok: #86D6A6; --ok-bg: #143325; --warn: #F0B65E; --warn-bg: #3A2A10; --crit: #F4A097; --crit-bg: #402019;
+    --bar-ok: #3FA874; --bar-warn: #D9972B; --bar-crit: #D8574A;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+    padding-block: 28px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1, h2, h3 { font-family: var(--font-head); line-height: 1.2; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  header.top { display: grid; gap: 10px; margin-bottom: 22px; }
+  header.top h1 { font-size: clamp(26px, 5.4vw, 36px); font-weight: 700; }
+  header.top .lead { color: var(--muted); max-width: 60ch; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+  @media (max-width: 480px) { .card { padding: 18px 16px; } }
+
+  .progress { display: grid; gap: 8px; margin-bottom: 18px; }
+  .progress .meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .progress .meta strong { color: var(--ink); font-weight: 600; }
+  .bar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .25s ease; }
+
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 16px; font-family: var(--font-head); font-weight: 600; font-size: clamp(20px, 4.4vw, 24px); line-height: 1.25; }
+  legend:focus { outline: none; }
+  .opts { display: grid; gap: 10px; }
+  .opt { position: relative; display: block; }
+  .opt input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .opt .face {
+    display: flex; gap: 12px; align-items: flex-start;
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface);
+    transition: border-color .15s, background .15s;
+  }
+  .opt .dot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); margin-top: 2px; display: grid; place-items: center; }
+  .opt .dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); transform: scale(0); transition: transform .12s; }
+  .opt input:checked + .face { border-color: var(--primary); background: var(--tint); }
+  .opt input:checked + .face .dot { border-color: var(--primary); }
+  .opt input:checked + .face .dot::after { transform: scale(1); }
+  .opt input:focus-visible + .face { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .opt:hover .face { border-color: var(--muted); }
+
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+  button, .btn {
+    font: inherit; font-weight: 600; font-size: 15px; border-radius: 10px; padding: 11px 18px; cursor: pointer;
+    border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  }
+  button:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button.primary, .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  button[disabled] { opacity: .45; cursor: not-allowed; }
+  button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+
+  .privacy { margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+  /* Risultato */
+  .summary { display: grid; gap: 10px; margin-bottom: 18px; }
+  .summary h2 { font-size: clamp(22px, 4.8vw, 28px); }
+  .summary p { color: var(--muted); max-width: 62ch; }
+  .areas { display: grid; gap: 0; margin: 4px 0 0; padding: 0; list-style: none; }
+  .area { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+  .area:first-child { border-top: 0; }
+  .area .name { font-weight: 600; }
+  .area .meter { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; }
+  .area .meter span { display: block; height: 100%; border-radius: 6px; }
+  .pill { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); }
+  .pill.crit { color: var(--crit); background: var(--crit-bg); }
+
+  .section-title { font-size: 20px; margin: 26px 0 12px; }
+  .todo { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .todo li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+  .todo .row { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; }
+  .todo .area-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .todo .q { font-weight: 600; }
+  .todo .tip { color: var(--muted); font-size: 15px; }
+  .allgood { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); }
+
+  .cta { margin-top: 28px; border-radius: 12px; padding: 22px; background: var(--primary); color: var(--on-primary); display: grid; gap: 14px; }
+  .cta h3 { font-size: 21px; }
+  .cta p { opacity: .9; max-width: 56ch; }
+  .cta .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta .btn, .cta button { border-color: var(--on-primary); background: transparent; color: var(--on-primary); }
+  .cta .btn.solid { background: var(--on-primary); color: var(--primary); }
+  .cta .status { font-size: 13px; min-height: 1.4em; opacity: .9; }
+
+  .fine { margin-top: 24px; font-size: 13px; color: var(--muted); display: grid; gap: 8px; }
+  .fine a { color: inherit; }
+
+  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  @media (prefers-reduced-motion: reduce) { .bar > span, .opt .dot::after, .opt .face { transition: none; } }
+
+  /* moduli */
+  fieldset.set { border: 0; padding: 0; margin: 0 0 24px; min-width: 0; }
+  .grp { font-family: var(--font-head); font-weight: 600; font-size: 17px; margin: 0 0 12px; padding: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .field { min-width: 0; }
+  .field label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .field .hint { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; line-height: 1.4; }
+  input[type="number"], select {
+    width: 100%; font: inherit; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--ink); min-height: 44px;
+  }
+  input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .field.invalid input, .field.invalid select { border-color: var(--bar-crit); }
+  .err { color: var(--crit); font-size: 13px; margin-top: 4px; }
+  .formbtns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .ind { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
+  @media (max-width: 640px) { .ind { grid-template-columns: 1fr; } }
+  .ind li { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 6px; align-content: start; background: var(--surface); }
+  .ind .iname { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .ind .ival { font-family: var(--font-head); font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .ind .inote { font-size: 14px; color: var(--muted); }
+  .ind .pill { justify-self: start; }
+  .grouptitle { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; }
+  details.how { margin-top: 18px; font-size: 14px; color: var(--muted); }
+  details.how summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  .toolcards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .toolcards a { display: grid; gap: 4px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; text-decoration: none; }
+  .toolcards a:hover { border-color: var(--muted); }
+  .toolcards a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .toolcards strong { font-family: var(--font-head); font-size: 19px; }
+  .toolcards span { color: var(--muted); font-size: 15px; }
+  .backlink { font-size: 14px; margin-bottom: 14px; }
+  .backlink a { color: var(--muted); }
+  @media print {
+    body { background: #fff; color: #000; }
+    form, .formbtns, .cta .actions, .backlink, #quiz .nav, .privacy { display: none !important; }
+    .cta { background: #fff; color: #000; border: 1px solid #999; }
+    .card { border-color: #999; }
+  }
+</style>
+<style>@media print{header,#quiz,#intro,.cta,.fine{display:none!important}body{background:white;color:black}.card{break-inside:avoid}}</style><meta name="description" content="Strumenti giuridici gratuiti per imprese: verifica contratto export. Studio legale Avv. Ivano Grimaldi."><link rel="canonical" href="https://studiolegale-ivanogrimaldi.it/strumenti-imprese/verifica-contratto-export.html"><style>@media print {body{background:white!important;color:black!important} button, .actions, #lang {display:none!important} a{overflow-wrap:anywhere} .card, .question, li {break-inside:avoid} } :focus-visible{outline:3px solid #2878b5;outline-offset:3px}</style><style>@media print{#extra-form{display:none!important} #extra-output:empty{display:none!important} a{overflow-wrap:anywhere}} :focus-visible{outline:3px solid #4779b5;outline-offset:3px}</style><link rel="alternate" hreflang="it" href="https://studiolegale-ivanogrimaldi.it/strumenti-imprese/verifica-contratto-export.html"><link rel="alternate" hreflang="en" href="https://studiolegale-ivanogrimaldi.it/strumenti-imprese/international-contract-check.html"><style>.studio-tools-nav{max-width:760px;margin:0 auto 18px;padding:12px 16px;border-top:4px solid #c49a52;background:#102b4a;color:#fff;font:15px/1.5 system-ui,sans-serif}.studio-tools-nav a{color:#fff}.studio-tools-nav p{margin:6px 0 0;font-size:13px}@media print{.studio-tools-nav a{display:none}}</style><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><style>@media print{.studio-tools-nav,button{display:none!important} a{overflow-wrap:anywhere}}</style></head>
+<body><style>#usage-notice{box-sizing:border-box;max-width:760px;margin:20px auto;padding:16px;border:1px solid #8794a2;border-radius:8px;background:#fff;color:#17283b;font:15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}#usage-notice h2{font-size:19px;margin:0 0 8px}#usage-notice label{display:flex;gap:10px;align-items:flex-start}#usage-notice input{width:20px;height:20px;flex:none}#usage-notice :focus-visible{outline:3px solid #1464a0;outline-offset:3px}@media print{#usage-notice{display:block!important;break-inside:avoid;font-size:10pt}#usage-notice label,#usage-status{display:none!important}}</style><section id="usage-notice" aria-labelledby="usage-heading"><h2 id="usage-heading">Avvertenze sull’utilizzo</h2><p id="usage-text">Il presente software costituisce un servizio gratuito di analisi automatizzata, con finalità esclusivamente informative e orientative. I risultati, basati sui dati inseriti, hanno natura meramente indicativa, indiziaria e preliminare e non costituiscono consulenza legale, parere professionale, certificazione o accertamento giuridico. L’utilizzo non comporta il conferimento di un incarico professionale. Prima di assumere decisioni o iniziative, l’utente deve sottoporre la fattispecie concreta, la documentazione e i risultati a un avvocato di propria scelta mediante apposita consulenza legale, per verificare normativa vigente e giurisprudenza applicabile. Non inserire dati personali o documenti riservati.</p><label><input id="usage-accept" type="checkbox"><span id="usage-label">Dichiaro di aver letto e compreso le avvertenze.</span></label><p id="usage-status" role="status"></p></section><div class="studio-tools-nav"><a href="/">Torna allo studio legale</a> · <a href="/strumenti-imprese/">Tutti gli strumenti</a><p>Revisione normativa integrale in corso: informazioni preliminari. Versione 11/12/2026.</p></div><nav style="max-width:760px;margin:12px auto;padding:0 16px"><a href="international-contract-check.html" lang="en">English tool</a></nav>
+<div class="wrap">
+  <p class="backlink"><a href="index.html">Tutti gli strumenti</a></p>
+  <header class="top">
+    <span class="eyebrow">Studio legale Avv. Ivano Grimaldi · Strumenti giuridici per le imprese</span>
+    <h1>Verifica il contratto di export in 5 minuti</h1>
+    <p class="lead">Tredici domande sulle clausole che contano di più quando vendi all'estero. Alla fine vedi, area per area, cosa controllare.</p>
+  </header>
+
+  <main>
+    <section id="quiz" class="card" aria-label="Questionario">
+      <div class="progress">
+        <div class="meta"><span id="qarea"></span><span>Domanda <strong id="qnum">1</strong> di <span id="qtot">10</span></span></div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="1" id="pbar"><span id="pfill"></span></div>
+      </div>
+      <form method="post" action="#" onsubmit="return false" id="qform" novalidate>
+        <fieldset>
+          <legend id="qtext" tabindex="-1"></legend>
+          <div class="opts" id="qopts"></div>
+        </fieldset>
+        <div class="nav">
+          <button type="button" id="back" class="ghost">Indietro</button>
+          <button type="submit" id="next" class="primary" disabled>Avanti</button>
+        </div>
+      </form>
+      <p class="privacy">Le risposte restano nel tuo browser: non vengono inviate né salvate.</p>
+    </section>
+
+    <section id="result" hidden aria-live="polite" aria-label="Risultato">
+      <div class="card">
+        <div class="summary">
+          <span class="eyebrow">Il tuo riepilogo</span>
+          <h2 id="rtitle"></h2>
+          <p id="rtext"></p>
+        </div>
+        <ul class="areas" id="areas"></ul>
+      </div>
+
+      <h2 class="section-title">Cosa controllare</h2>
+      <ul class="todo" id="todo"></ul>
+
+      <div class="cta">
+        <h3>Vuoi che un avvocato guardi il tuo contratto?</h3>
+        <p>La consulenza preliminare dura 30 minuti, online o in studio. Condizioni e contatti sono nella pagina dedicata: porta con te contratto, ordini e questo riepilogo.</p>
+        <div class="actions">
+          <a class="btn solid" href="https://studiolegale-ivanogrimaldi.it/consulenza-online.html" target="_blank" rel="noopener">Informazioni sulla consulenza</a>
+          <button type="button" onclick="window.print()">Stampa / salva PDF</button><button type="button" id="copy">Copia il riepilogo</button>
+          <button type="button" id="restart">Ricomincia</button>
+        </div>
+        <div class="status" id="copystatus" role="status"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="fine">
+    <p>Il presente software costituisce un servizio gratuito di analisi automatizzata, con finalità esclusivamente informative e orientative. I risultati, basati sui dati inseriti, hanno natura meramente indicativa, indiziaria e preliminare e non costituiscono consulenza legale, parere professionale, certificazione o accertamento giuridico. L’utilizzo non comporta il conferimento di un incarico professionale. Prima di assumere decisioni o iniziative, l’utente deve sottoporre la fattispecie concreta, la documentazione e i risultati a un avvocato di propria scelta mediante apposita consulenza legale, per verificare normativa vigente e giurisprudenza applicabile. Non inserire dati personali o documenti riservati.</p>
+    <p>Non inserire nominativi o documenti riservati.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var AREAS = {
+    contratto: { name: "Contratto e prove", max: 4 },
+    dazi:      { name: "Incoterms e dazi",  max: 6 },
+    legge:     { name: "Legge e foro",      max: 2 },
+    pagamenti: { name: "Pagamenti",         max: 4 },
+    crediti:   { name: "Recupero crediti",  max: 2 },
+    dogane:    { name: "Dogane e documenti", max: 2 }
+  };
+  var ORDER = ["contratto", "dazi", "legge", "pagamenti", "crediti", "dogane"];
+
+  var Q = [
+    { area: "contratto", text: "Come sono regolate le tue vendite all'estero?",
+      opts: ["Contratto scritto con condizioni generali complete", "Ordini e conferme d'ordine, senza un contratto", "Accordi informali, a voce o via email"],
+      tip: "Un contratto scritto fissa oggetto, prezzo, consegna, pagamento, legge applicabile e giudice. Senza, in caso di disputa ogni punto va ricostruito dalle email e dagli ordini." },
+    { area: "contratto", text: "Conservi le prove di ogni operazione con i clienti esteri?",
+      opts: ["Sì: ordini, conferme, documenti di trasporto, fatture e solleciti sono archiviati", "In parte, dipende dal cliente", "No, non c'è un archivio ordinato"],
+      tip: "Ordini, conferme, documenti di trasporto, fatture e solleciti sono le prove su cui si basa un recupero del credito o una difesa. Conservali per ogni cliente estero." },
+    { area: "dazi", text: "L'Incoterm è indicato nel contratto o nell'ordine?",
+      opts: ["Sì, scelto sapendo cosa cambia per costi e rischi", "Sì, ma non so con precisione cosa comporti", "No, non è indicato"],
+      tip: "L'Incoterm (come EXW, FOB, DAP o DDP) ripartisce obblighi, costi e rischio di perdita o danno secondo la regola scelta; non determina il trasferimento della proprietà, la legge applicabile o il pagamento. Indica luogo preciso e versione Incoterms® 2020. Verifica che quello scritto corrisponda a ciò che vuoi davvero." },
+    { area: "dazi", text: "È previsto chi paga dazi e imposte all'importazione, e cosa succede se aumentano?",
+      na: true, opts: ["Sì, con una clausola per rivedere il prezzo", "È previsto chi li paga, ma non una revisione del prezzo", "Non è previsto", "Non applicabile: vendo solo in Italia o nell'Unione europea"],
+      tip: "Se i dazi cambiano dopo l'ordine, senza una clausola il costo può ricadere su di te. Prevedi chi li paga e come si rivede il prezzo." },
+    { area: "dazi", text: "Prima di fissare il prezzo, controlli dazi e restrizioni del paese di destinazione?",
+      na: true, opts: ["Sì, per ogni paese e prodotto", "Solo in parte o per i paesi principali", "No, di solito se ne occupa il cliente o lo spedizioniere", "Non applicabile: vendo solo in Italia o nell'Unione europea"],
+      tip: "I dazi dipendono dal paese e dal tipo di merce e possono cambiare. Verifica la tariffa vigente e le eventuali restrizioni." },
+    { area: "legge", text: "Il contratto indica quale legge si applica e chi decide le controversie?",
+      opts: ["Sì, scelti con attenzione per questo cliente", "Sì, ma da un modello standard", "No"],
+      tip: "Senza una scelta espressa di legge e giudice (o arbitrato) si applicano regole di diritto internazionale privato e l'esito può essere incerto. Un modello copiato può non adattarsi al paese del cliente. La CISG può applicarsi ai sensi dell’art. 1(1)(a) o (b), tenendo conto delle riserve, delle esclusioni e dell’art. 6. La scelta della legge di uno Stato contraente non esclude automaticamente la CISG." },
+    { area: "pagamenti", text: "Come incassi dai clienti esteri?",
+      opts: ["Pagamento anticipato o garanzia, per esempio una lettera di credito", "Dilazione coperta da assicurazione del credito o da una garanzia", "Dilazione senza garanzie"],
+      tip: "Con una dilazione senza garanzie il rischio di insoluto è tuo. Valuta pagamento anticipato, garanzie bancarie o assicurazione del credito." },
+    { area: "pagamenti", text: "Il contratto prevede termini di pagamento, interessi di mora e riserva di proprietà?",
+      opts: ["Sì, tutti e tre", "Solo alcuni", "No"],
+      tip: "Termini, interessi di mora e riserva di proprietà aiutano in caso di ritardo, ma la loro efficacia dipende dalla legge applicabile al contratto." },
+    { area: "crediti", text: "Se un cliente straniero non paga, sai quale procedura usare?",
+      opts: ["Sì, so quale strada seguire e il mio titolo è utilizzabile all'estero", "Ho un'idea generica", "No"],
+      tip: "Tra paesi UE esiste il decreto ingiuntivo europeo per i crediti in denaro non contestati, con alcune esclusioni. Fuori dall'UE le strade dipendono dal paese. Conviene deciderlo prima del ritardo, non dopo." },
+    { area: "dogane", text: "Classificazione, origine e valore doganale delle merci sono verificati?",
+      na: true, opts: ["Sì, verificati e documentati", "Se ne occupa lo spedizioniere, senza un mio controllo", "Non sono verificati", "Non applicabile: vendo solo in Italia o nell'Unione europea"],
+      tip: "Classificazione, origine e valore determinano i dazi. Errori possono portare a contestazioni e sanzioni: conviene un controllo periodico, anche quando c'è uno spedizioniere." }
+  ];
+
+  Q.push(
+ {area:"legge",text:"Hai verificato l’applicabilità della Convenzione di Vienna (CISG)?",opts:["Sì, incluse sedi delle parti, natura del contratto, riserve ed eventuale esclusione","Solo in parte","No o non so"],tip:"Artt. 1–3 e 6 CISG: verificare sedi d’affari, vendita di beni, contratti misti, esclusioni, diritto internazionale privato e riserve. La CISG non disciplina in generale validità e proprietà (art. 4)."},
+ {area:"contratto",text:"Sono regolati conformità della merce, esame e denuncia dei difetti?",opts:["Sì","In parte","No o non so"],tip:"Se applicabile, verificare artt. 35, 38 e 39 CISG e termini contrattuali; non presumere un termine unico per ogni caso."},
+ {area:"contratto",text:"Sono disciplinati impedimenti, forza maggiore e rimedi per inadempimento?",opts:["Sì","In parte","No o non so"],tip:"Verificare artt. 25, 74 e 79 CISG se applicabili; l’esonero dal risarcimento non elimina automaticamente tutti gli altri rimedi."}
+ );
+  var answers = Q.map(function () { return null; });
+  var choice = Q.map(function () { return null; });
+  var idx = 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function renderQuestion() {
+    var q = Q[idx];
+    $("qarea").textContent = AREAS[q.area].name;
+    $("qnum").textContent = idx + 1;
+    $("qtot").textContent = Q.length;
+    $("pfill").style.width = ((idx + 1) / Q.length * 100) + "%";
+    $("pbar").setAttribute("aria-valuenow", idx + 1); $("pbar").setAttribute("aria-valuemax",Q.length);
+    $("qtext").textContent = q.text;
+    var html = "";
+    q.opts.forEach(function (t, i) {
+      var checked = choice[idx] === i ? " checked" : "";
+      html += '<label class="opt"><input type="radio" name="ans" value="' + i + '"' + checked + '>' +
+              '<span class="face"><span class="dot"></span><span>' + t + '</span></span></label>';
+    });
+    $("qopts").innerHTML = html;
+    $("back").style.visibility = idx === 0 ? "hidden" : "visible";
+    $("next").disabled = choice[idx] === null;
+    $("next").textContent = idx === Q.length - 1 ? "Vedi il risultato" : "Avanti";
+  }
+
+  function areaStatus(score, max, critical) {
+    if (!max) return {cls:"warn",label:"Non applicabile dichiarato",color:"var(--bar-warn)"};
+    if (critical) return {cls:"crit",label:"Priorità",color:"var(--bar-crit)"};
+    if (score === 0) return { cls: "ok", label: "Nessuna criticità segnalata", color: "var(--bar-ok)" };
+    if (score / max <= 0.5) return { cls: "warn", label: "Da verificare", color: "var(--bar-warn)" };
+    return { cls: "crit", label: "Priorità", color: "var(--bar-crit)" };
+  }
+
+  function compute() {
+    var scores = {}; ORDER.forEach(function (k) { scores[k] = 0; });
+    var total = 0, todo = [], maxima = {}, critical = {}; ORDER.forEach(k=>maxima[k]=0);
+    Q.forEach(function (q, i) {
+      var s = answers[i];
+      if(s < 0) return; maxima[q.area]+=2; if(s===2) critical[q.area]=true; scores[q.area] += s; total += s;
+      if (s > 0) todo.push({ area: q.area, q: q.text, tip: q.tip, sev: s, order: i });
+    });
+    todo.sort(function (a, b) { return b.sev - a.sev || a.order - b.order; });
+    return { scores: scores, total: total, todo: todo, maxima:maxima, critical:critical };
+  }
+
+  function renderResult() {
+    var r = compute();
+    var title, text;
+    if (!r.todo.length) {
+      title = "Nessuna criticità segnalata dalle risposte";
+      text = "Le tue risposte indicano che i punti principali sono presi in considerazione. Rivedi comunque le voci segnalate qui sotto.";
+    } else if (!r.todo.some(t=>t.sev===2)) {
+      title = "Alcuni punti da rafforzare";
+      text = "In diverse aree le risposte indicano margini di miglioramento. Parti dalle voci segnate come priorità.";
+    } else {
+      title = "Almeno un punto prioritario da approfondire";
+      text = "Le risposte segnalano almeno una criticità prioritaria. Conviene far rivedere il contratto prima della prossima vendita.";
+    }
+    $("rtitle").textContent = title;
+    $("rtext").textContent = text;
+
+    var ah = "";
+    ORDER.forEach(function (k) {
+      var st = areaStatus(r.scores[k], r.maxima[k], r.critical[k]);
+      var pct = Math.max(r.scores[k] === 0 ? 6 : 12, r.maxima[k] ? r.scores[k] / r.maxima[k] * 100 : 0);
+      ah += '<li class="area"><span class="name">' + AREAS[k].name + '</span><span class="pill ' + st.cls + '">' + st.label + '</span>' +
+            '<span class="meter" aria-hidden="true"><span style="width:' + pct + '%;background:' + st.color + '"></span></span></li>';
+    });
+    $("areas").innerHTML = ah;
+
+    var th = "";
+    if (!r.todo.length) {
+      th = '<li class="allgood">Nessun punto segnalato dalle tue risposte. Un controllo periodico resta utile, perché dazi e regole cambiano.</li>';
+    } else {
+      r.todo.forEach(function (t) {
+        var cls = t.sev === 2 ? "crit" : "warn", lab = t.sev === 2 ? "Priorità" : "Da verificare";
+        th += '<li><div class="row"><span class="pill ' + cls + '">' + lab + '</span><span class="area-label">' + AREAS[t.area].name + '</span></div>' +
+              '<div class="q">' + t.q + '</div><div class="tip">' + t.tip + '</div></li>';
+      });
+    }
+    $("todo").innerHTML = th;
+    window.__summary = buildSummary(r, title);
+  }
+
+  function buildSummary(r, title) {
+    var lines = ["Verifica contratto export: " + title, ""];
+    ORDER.forEach(function (k) { lines.push("- " + AREAS[k].name + ": " + areaStatus(r.scores[k], r.maxima[k], r.critical[k]).label); });
+    if (r.todo.length) {
+      lines.push("", "Punti da controllare:");
+      r.todo.forEach(function (t) {
+        lines.push("- [" + (t.sev === 2 ? "Priorità" : "Da verificare") + "] " + t.q);
+      });
+    }
+    lines.push("", "Autovalutazione a scopo informativo, non è consulenza legale.");
+    return lines.join("\n");
+  }
+
+  function show(view) {
+    $("quiz").hidden = view !== "quiz";
+    $("result").hidden = view !== "result";
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  $("qopts").addEventListener("change", function (e) {
+    if (e.target && e.target.name === "ans") {
+      var ci = parseInt(e.target.value, 10); choice[idx] = ci; answers[idx] = (Q[idx].na && ci === 3) ? -1 : ci;
+      $("next").disabled = false;
+    }
+  });
+  $("qform").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (choice[idx] === null) return;
+    if (idx < Q.length - 1) { idx++; renderQuestion(); $("qtext").focus({ preventScroll: true }); }
+    else { renderResult(); show("result"); }
+  });
+  $("back").addEventListener("click", function () { if (idx > 0) { idx--; renderQuestion(); $("qtext").focus({ preventScroll: true }); } });
+  $("restart").addEventListener("click", function () {
+    answers = Q.map(function () { return null; }); choice = Q.map(function () { return null; }); idx = 0; $("copystatus").textContent = "";
+    renderQuestion(); show("quiz");
+  });
+  $("copy").addEventListener("click", function () {
+    var txt = window.__summary || "";
+    var done = function () { $("copystatus").textContent = "Riepilogo copiato. Incollalo in una email o in un messaggio."; };
+    var fail = function () {
+      var ta = document.createElement("textarea"); ta.value = txt; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (err) {}
+      document.body.removeChild(ta);
+      $("copystatus").textContent = ok ? "Riepilogo copiato." : "Non sono riuscito a copiare. Seleziona e copia il testo dei punti sopra.";
+    };
+    try { navigator.clipboard.writeText(txt).then(done, fail); } catch (err) { fail(); }
+  });
+
+  renderQuestion();
+})();
+</script>
+
+<footer style="max-width:760px;margin:24px auto;padding:16px;font-size:14px"><strong>Riferimenti normativi / Legal references</strong><ul><li><a href="https://uncitral.un.org/en/texts/salegoods/conventions/sale_of_goods/cisg" rel="noopener noreferrer" target="_blank">UNCITRAL – CISG</a></li><li><a href="https://iccwbo.org/business-solutions/incoterms-rules/" rel="noopener noreferrer" target="_blank">ICC – Incoterms</a></li></ul></footer><section id="extra-tool" style="max-width:760px;margin:24px auto;padding:20px;border:1px solid #aaa;border-radius:12px"><h2>Verifica preliminare CISG e Incoterms</h2><form method="post" action="#" onsubmit="return false" id="extra-form"><label>Le sedi rilevanti delle parti sono in Stati diversi?<select name="cross"><option value="u">Non so</option><option value="y">Sì</option><option value="n">No</option></select></label><label>Vendita di beni mobili non esclusa dagli artt. 2–3?<select name="goods"><option value="u">Da verificare</option><option value="y">Sì</option><option value="n">No</option></select></label><label>Entrambi gli Stati sono contraenti CISG?<select name="states"><option value="u">Non verificato</option><option value="y">Sì</option><option value="n">No</option></select></label><label>La CISG è stata esclusa dalle parti?<select name="exclude"><option value="u">Non verificato</option><option value="y">Sì</option><option value="n">No</option></select></label><label>Regola Incoterms 2020<select name="term"><option>EXW</option><option>FCA</option><option>CPT</option><option>CIP</option><option>DAP</option><option>DPU</option><option>DDP</option><option>FAS</option><option>FOB</option><option>CFR</option><option>CIF</option></select></label><button type="submit">Elabora / Calculate</button></form><p id="extra-output" aria-live="polite" role="status" style="white-space:pre-wrap"></p><p>Verificare testo CISG, Stati contraenti e riserve sul sito UNCITRAL, in particolare artt. 1–3, 6, 10, 95 e 100. La scelta della legge di uno Stato contraente non esclude di per sé la CISG. La validità del contratto e gli effetti sulla proprietà sono in linea generale fuori ambito (art. 4). Gli Incoterms non disciplinano proprietà, pagamento o foro. Indicare luogo preciso e versione; sintesi non sostitutiva delle regole ICC.</p><button type="button" onclick="window.print()">Stampa / Print</button></section><style>#extra-form label{display:block;margin:12px 0}#extra-form input,#extra-form select{display:block;width:100%;max-width:100%;box-sizing:border-box}@media print{#extra-tool button{display:none}}</style><script>(()=>{const f=document.getElementById('extra-form'),out=document.getElementById('extra-output'),eur=x=>x.toLocaleString('it-IT',{style:'currency',currency:'EUR'});f.addEventListener('input',()=>out.textContent='');f.addEventListener('submit',e=>{e.preventDefault();let c=f.cross.value==='n'||f.goods.value==='n'?'I dati indicano un possibile caso fuori ambito.':f.exclude.value==='y'?'Verificare efficacia e portata dell’esclusione (art. 6).':f.cross.value==='y'&&f.goods.value==='y'&&f.states.value==='y'&&f.exclude.value==='n'?'Possibile applicazione ex art. 1(1)(a), salvo riserve e altri presupposti.':'Applicabilità da approfondire, anche ex art. 1(1)(b), tenendo conto delle riserve.';const t=f.term.value;const map={EXW:'Merce a disposizione nel luogo convenuto; normalmente non caricata.',FCA:'Consegna al vettore o soggetto designato nel luogo convenuto.',CPT:'Trasporto pagato fino a destinazione; rischio trasferito alla consegna al vettore.',CIP:'Come CPT, con assicurazione a carico del venditore (normalmente copertura ampia, salvo diverso accordo).',DAP:'Consegna a destinazione pronta per lo scarico.',DPU:'Consegna a destinazione dopo lo scarico.',DDP:'Consegna a destinazione pronta per lo scarico; sdoganamento import a carico del venditore, ove possibile.',FAS:'Consegna sottobordo nave nel porto di partenza.',FOB:'Consegna a bordo nave nel porto di partenza.',CFR:'Nolo pagato fino al porto di destinazione; rischio trasferito a bordo nel porto di partenza.',CIF:'Come CFR, con assicurazione a carico del venditore (normalmente copertura minima, salvo diverso accordo).'};out.textContent=c+' | '+t+': '+map[t]+(['FAS','FOB','CFR','CIF'].includes(t)?' Solo trasporto marittimo o per vie navigabili interne.':'');});})();</script><section id="advanced" style="max-width:760px;margin:24px auto;padding:20px;border:1px solid #aaa;border-radius:12px"><h2>Comparatore Incoterms 2020 / Incoterms comparison</h2><form method="post" action="#" onsubmit="return false" id="advanced-form"><label>Prima regola / First rule<select name="a"></select></label><label>Seconda regola / Second rule<select name="b"></select></label><button>Confronta / Compare</button></form><p>Sintesi orientativa: verificare luogo nominato, modalità di trasporto, contratto e testo ICC. / Indicative summary: verify named place, transport mode, contract and ICC rules.</p><p id="advanced-result" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><button type="button" onclick="window.print()">Stampa / Print</button></section><style>#advanced label{display:block;margin:10px 0}#advanced input,#advanced select{display:block;width:100%;box-sizing:border-box}#advanced table{width:100%;font-size:14px}@media print{#advanced button{display:none}}</style><script>(()=>{const f=document.querySelector('#advanced-form'),o=document.querySelector('#advanced-result');const m={EXW:['Luogo convenuto, non caricato / Named place, not loaded','Compratore / Buyer','Compratore / Buyer','Compratore / Buyer','Nessun obbligo / No duty'],FCA:['Consegna al vettore designato / Delivery to nominated carrier','Compratore / Buyer','Venditore / Seller','Compratore / Buyer','Nessun obbligo / No duty'],CPT:['Consegna al vettore / Delivery to carrier','Venditore / Seller','Venditore / Seller','Compratore / Buyer','Nessun obbligo / No duty'],CIP:['Consegna al vettore / Delivery to carrier','Venditore / Seller','Venditore / Seller','Compratore / Buyer','Venditore, ampia / Seller, broad'],DAP:['Destinazione, pronto allo scarico / Destination, ready for unloading','Venditore / Seller','Venditore / Seller','Compratore / Buyer','Nessun obbligo / No duty'],DPU:['Destinazione, scaricato / Destination, unloaded','Venditore / Seller','Venditore / Seller','Compratore / Buyer','Nessun obbligo / No duty'],DDP:['Destinazione, pronto allo scarico / Destination, ready for unloading','Venditore / Seller','Venditore / Seller','Venditore / Seller','Nessun obbligo / No duty'],FAS:['Sottobordo nave / Alongside ship','Compratore / Buyer','Venditore / Seller','Compratore / Buyer','Nessun obbligo / No duty'],FOB:['A bordo nave / On board ship','Compratore / Buyer','Venditore / Seller','Compratore / Buyer','Nessun obbligo / No duty'],CFR:['A bordo nave / On board ship','Venditore / Seller','Venditore / Seller','Compratore / Buyer','Nessun obbligo / No duty'],CIF:['A bordo nave / On board ship','Venditore / Seller','Venditore / Seller','Compratore / Buyer','Venditore, minima / Seller, minimum']};for(const k of Object.keys(m))for(const s of [f.a,f.b])s.add(new Option(k,k));f.b.value='FCA';f.oninput=()=>o.textContent='';f.onsubmit=e=>{e.preventDefault();const labels=['Consegna e rischio / Delivery and risk','Trasporto principale / Main carriage','Formalità export / Export clearance','Formalità import / Import clearance','Assicurazione obbligatoria / Required insurance'];o.textContent=[f.a.value,f.b.value].map(k=>k+'\n'+m[k].map((v,i)=>labels[i]+': '+v).join('\n')+(['FAS','FOB','CFR','CIF'].includes(k)?'\nSolo marittimo e vie navigabili / Sea and inland waterway only':'')).join('\n\n')};})();</script><script defer src="/analytics-consent.js"></script>
+<aside style="max-width:760px;margin:20px auto;padding:12px;font-size:13px" aria-label="Version">Versione tecnica: 2026-12-11. Revisione normativa integrale non ancora conclusa. Verificare le fonti vigenti prima di utilizzare i risultati.</aside><noscript><p role="alert">Per utilizzare gli strumenti è necessario JavaScript. Non inserire dati se gli script sono disattivati.</p><style>form{display:none!important}</style></noscript><section aria-label="Nota di revisione giuridica" style="max-width:760px;margin:20px auto;padding:16px;line-height:1.6"><strong>Nota di revisione giuridica — 11/12/2026</strong><p>La CISG non disciplina in generale validità del contratto ed effetti sulla proprietà (art. 4); verificare riserve degli Stati, esclusioni e scelta delle parti. Gli Incoterms non determinano da soli proprietà, pagamento o legge applicabile.</p><p><a href="https://uncitral.un.org/en/texts/salegoods/conventions/sale_of_goods/cisg" rel="noopener noreferrer">Fonte ufficiale</a></p></section><script>(()=>{const a=document.getElementById('usage-accept'), status=document.getElementById('usage-status');const lang=()=>document.documentElement.lang==='en';const sync=()=>{status.textContent=a.checked?'':(lang()?'Read and acknowledge the notice before using the tool.':'Prendere visione delle avvertenze prima di utilizzare lo strumento.');document.querySelectorAll('form, #ai-liability').forEach(f=>{f.inert=!a.checked;});};a.addEventListener('change',sync);document.addEventListener('submit',e=>{if(!a.checked){e.preventDefault();e.stopImmediatePropagation();a.focus();}},true);document.addEventListener('click',e=>{if(!a.checked&&e.target.closest('form,#ai-liability')){e.preventDefault();e.stopImmediatePropagation();a.focus();}},true);new MutationObserver(()=>{document.getElementById('usage-heading').textContent=lang()?'Terms of use':'Avvertenze sull’utilizzo';document.getElementById('usage-text').textContent=lang()?"This software is a free automated analysis service for information and guidance only. Results are preliminary, indicative and based on user inputs; they do not constitute legal advice, a professional opinion, certification or a legal determination. Use does not establish a professional engagement. Before taking any decision or action, the user must seek legal advice from a lawyer of their choice to review the specific facts, documents, results, current law and applicable case law. Do not enter personal data or confidential documents.":"Il presente software costituisce un servizio gratuito di analisi automatizzata, con finalità esclusivamente informative e orientative. I risultati, basati sui dati inseriti, hanno natura meramente indicativa, indiziaria e preliminare e non costituiscono consulenza legale, parere professionale, certificazione o accertamento giuridico. L’utilizzo non comporta il conferimento di un incarico professionale. Prima di assumere decisioni o iniziative, l’utente deve sottoporre la fattispecie concreta, la documentazione e i risultati a un avvocato di propria scelta mediante apposita consulenza legale, per verificare normativa vigente e giurisprudenza applicabile. Non inserire dati personali o documenti riservati.";document.getElementById('usage-label').textContent=lang()?'I have read and understood the information above.':'Dichiaro di aver letto e compreso le avvertenze.';sync();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});sync();})();</script></body>
+</html>

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recupero crediti all'estero</title>
+
+<style>
+  /* Layout: una colonna stretta, una domanda per volta; il risultato mostra stato per area e elenco dei controlli. */
+  :root {
+    --bg: #F3F5F8;
+    --surface: #FFFFFF;
+    --ink: #102436;
+    --muted: #55677A;
+    --line: #D5DCE4;
+    --accent: #C79A3B;
+    --primary: #102436;
+    --on-primary: #FFFFFF;
+    --tint: #EAF0F7;
+    --ok: #17613B;      --ok-bg: #E1F2E8;
+    --warn: #8A4F00;    --warn-bg: #FBEBD0;
+    --crit: #9C1C14;    --crit-bg: #FAE1DE;
+    --bar-ok: #2E8B5B;  --bar-warn: #D08A1E;  --bar-crit: #C0392B;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0D1621; --surface: #152232; --ink: #E7EDF3; --muted: #9DAEC0; --line: #26384B;
+      --accent: #D8B05A; --primary: #D8B05A; --on-primary: #102436; --tint: #1B2D42;
+      --ok: #86D6A6; --ok-bg: #143325; --warn: #F0B65E; --warn-bg: #3A2A10; --crit: #F4A097; --crit-bg: #402019;
+      --bar-ok: #3FA874; --bar-warn: #D9972B; --bar-crit: #D8574A;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0D1621; --surface: #152232; --ink: #E7EDF3; --muted: #9DAEC0; --line: #26384B;
+    --accent: #D8B05A; --primary: #D8B05A; --on-primary: #102436; --tint: #1B2D42;
+    --ok: #86D6A6; --ok-bg: #143325; --warn: #F0B65E; --warn-bg: #3A2A10; --crit: #F4A097; --crit-bg: #402019;
+    --bar-ok: #3FA874; --bar-warn: #D9972B; --bar-crit: #D8574A;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+    padding-block: 28px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1, h2, h3 { font-family: var(--font-head); line-height: 1.2; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  header.top { display: grid; gap: 10px; margin-bottom: 22px; }
+  header.top h1 { font-size: clamp(26px, 5.4vw, 36px); font-weight: 700; }
+  header.top .lead { color: var(--muted); max-width: 60ch; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+  @media (max-width: 480px) { .card { padding: 18px 16px; } }
+
+  .progress { display: grid; gap: 8px; margin-bottom: 18px; }
+  .progress .meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .progress .meta strong { color: var(--ink); font-weight: 600; }
+  .bar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .25s ease; }
+
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 16px; font-family: var(--font-head); font-weight: 600; font-size: clamp(20px, 4.4vw, 24px); line-height: 1.25; }
+  legend:focus { outline: none; }
+  .opts { display: grid; gap: 10px; }
+  .opt { position: relative; display: block; }
+  .opt input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .opt .face {
+    display: flex; gap: 12px; align-items: flex-start;
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface);
+    transition: border-color .15s, background .15s;
+  }
+  .opt .dot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); margin-top: 2px; display: grid; place-items: center; }
+  .opt .dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); transform: scale(0); transition: transform .12s; }
+  .opt input:checked + .face { border-color: var(--primary); background: var(--tint); }
+  .opt input:checked + .face .dot { border-color: var(--primary); }
+  .opt input:checked + .face .dot::after { transform: scale(1); }
+  .opt input:focus-visible + .face { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .opt:hover .face { border-color: var(--muted); }
+
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+  button, .btn {
+    font: inherit; font-weight: 600; font-size: 15px; border-radius: 10px; padding: 11px 18px; cursor: pointer;
+    border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  }
+  button:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button.primary, .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  button[disabled] { opacity: .45; cursor: not-allowed; }
+  button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+
+  .privacy { margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+  /* Risultato */
+  .summary { display: grid; gap: 10px; margin-bottom: 18px; }
+  .summary h2 { font-size: clamp(22px, 4.8vw, 28px); }
+  .summary p { color: var(--muted); max-width: 62ch; }
+  .areas { display: grid; gap: 0; margin: 4px 0 0; padding: 0; list-style: none; }
+  .area { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+  .area:first-child { border-top: 0; }
+  .area .name { font-weight: 600; }
+  .area .meter { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; }
+  .area .meter span { display: block; height: 100%; border-radius: 6px; }
+  .pill { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); }
+  .pill.warn { color: var(--warn); background: var(--warn-bg); }
+  .pill.crit { color: var(--crit); background: var(--crit-bg); }
+
+  .section-title { font-size: 20px; margin: 26px 0 12px; }
+  .todo { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .todo li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+  .todo .row { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; }
+  .todo .area-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .todo .q { font-weight: 600; }
+  .todo .tip { color: var(--muted); font-size: 15px; }
+  .allgood { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); }
+
+  .cta { margin-top: 28px; border-radius: 12px; padding: 22px; background: var(--primary); color: var(--on-primary); display: grid; gap: 14px; }
+  .cta h3 { font-size: 21px; }
+  .cta p { opacity: .9; max-width: 56ch; }
+  .cta .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta .btn, .cta button { border-color: var(--on-primary); background: transparent; color: var(--on-primary); }
+  .cta .btn.solid { background: var(--on-primary); color: var(--primary); }
+  .cta .status { font-size: 13px; min-height: 1.4em; opacity: .9; }
+
+  .fine { margin-top: 24px; font-size: 13px; color: var(--muted); display: grid; gap: 8px; }
+  .fine a { color: inherit; }
+
+  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  @media (prefers-reduced-motion: reduce) { .bar > span, .opt .dot::after, .opt .face { transition: none; } }
+
+  /* moduli */
+  fieldset.set { border: 0; padding: 0; margin: 0 0 24px; min-width: 0; }
+  .grp { font-family: var(--font-head); font-weight: 600; font-size: 17px; margin: 0 0 12px; padding: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .field { min-width: 0; }
+  .field label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .field .hint { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; line-height: 1.4; }
+  input[type="number"], select {
+    width: 100%; font: inherit; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--ink); min-height: 44px;
+  }
+  input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .field.invalid input, .field.invalid select { border-color: var(--bar-crit); }
+  .err { color: var(--crit); font-size: 13px; margin-top: 4px; }
+  .formbtns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .ind { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
+  @media (max-width: 640px) { .ind { grid-template-columns: 1fr; } }
+  .ind li { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 6px; align-content: start; background: var(--surface); }
+  .ind .iname { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .ind .ival { font-family: var(--font-head); font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .ind .inote { font-size: 14px; color: var(--muted); }
+  .ind .pill { justify-self: start; }
+  .grouptitle { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; }
+  details.how { margin-top: 18px; font-size: 14px; color: var(--muted); }
+  details.how summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  .toolcards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .toolcards a { display: grid; gap: 4px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; text-decoration: none; }
+  .toolcards a:hover { border-color: var(--muted); }
+  .toolcards a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .toolcards strong { font-family: var(--font-head); font-size: 19px; }
+  .toolcards span { color: var(--muted); font-size: 15px; }
+  .backlink { font-size: 14px; margin-bottom: 14px; }
+  .backlink a { color: var(--muted); }
+  @media print {
+    body { background: #fff; color: #000; }
+    form, .formbtns, .cta .actions, .backlink, #quiz .nav, .privacy { display: none !important; }
+    .cta { background: #fff; color: #000; border: 1px solid #999; }
+    .card { border-color: #999; }
+  }
+</style>
+<meta name="description" content="Strumenti giuridici gratuiti per imprese: recupero crediti estero. Studio legale Avv. Ivano Grimaldi."><link rel="canonical" href="https://studiolegale-ivanogrimaldi.it/strumenti-imprese/recupero-crediti-estero.html"><style>@media print {body{background:white!important;color:black!important} button, .actions, #lang {display:none!important} a{overflow-wrap:anywhere} .card, .question, li {break-inside:avoid} } :focus-visible{outline:3px solid #2878b5;outline-offset:3px}</style><style>@media print{#extra-form{display:none!important} #extra-output:empty{display:none!important} a{overflow-wrap:anywhere}} :focus-visible{outline:3px solid #4779b5;outline-offset:3px}</style><link rel="alternate" hreflang="it" href="https://studiolegale-ivanogrimaldi.it/strumenti-imprese/recupero-crediti-estero.html"><link rel="alternate" hreflang="en" href="https://studiolegale-ivanogrimaldi.it/strumenti-imprese/debt-recovery-italy.html"><style>.studio-tools-nav{max-width:760px;margin:0 auto 18px;padding:12px 16px;border-top:4px solid #c49a52;background:#102b4a;color:#fff;font:15px/1.5 system-ui,sans-serif}.studio-tools-nav a{color:#fff}.studio-tools-nav p{margin:6px 0 0;font-size:13px}@media print{.studio-tools-nav a{display:none}}</style><meta http-equiv="Content-Security-Policy" content="form-action 'none'"><style>@media print{.studio-tools-nav,button{display:none!important} a{overflow-wrap:anywhere}}</style></head>
+<body><style>#usage-notice{box-sizing:border-box;max-width:760px;margin:20px auto;padding:16px;border:1px solid #8794a2;border-radius:8px;background:#fff;color:#17283b;font:15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}#usage-notice h2{font-size:19px;margin:0 0 8px}#usage-notice label{display:flex;gap:10px;align-items:flex-start}#usage-notice input{width:20px;height:20px;flex:none}#usage-notice :focus-visible{outline:3px solid #1464a0;outline-offset:3px}@media print{#usage-notice{display:block!important;break-inside:avoid;font-size:10pt}#usage-notice label,#usage-status{display:none!important}}</style><section id="usage-notice" aria-labelledby="usage-heading"><h2 id="usage-heading">Avvertenze sull’utilizzo</h2><p id="usage-text">Il presente software costituisce un servizio gratuito di analisi automatizzata, con finalità esclusivamente informative e orientative. I risultati, basati sui dati inseriti, hanno natura meramente indicativa, indiziaria e preliminare e non costituiscono consulenza legale, parere professionale, certificazione o accertamento giuridico. L’utilizzo non comporta il conferimento di un incarico professionale. Prima di assumere decisioni o iniziative, l’utente deve sottoporre la fattispecie concreta, la documentazione e i risultati a un avvocato di propria scelta mediante apposita consulenza legale, per verificare normativa vigente e giurisprudenza applicabile. Non inserire dati personali o documenti riservati.</p><label><input id="usage-accept" type="checkbox"><span id="usage-label">Dichiaro di aver letto e compreso le avvertenze.</span></label><p id="usage-status" role="status"></p></section><div class="studio-tools-nav"><a href="/">Torna allo studio legale</a> · <a href="/strumenti-imprese/">Tutti gli strumenti</a><p>Revisione normativa integrale in corso: informazioni preliminari. Versione 11/12/2026.</p></div><nav style="max-width:760px;margin:12px auto;padding:0 16px"><a href="debt-recovery-italy.html" lang="en">English tool</a></nav>
+<div class="wrap">
+  <p class="backlink"><a href="index.html">Tutti gli strumenti</a></p>
+  <header class="top">
+    <span class="eyebrow">Studio legale Avv. Ivano Grimaldi · Strumenti giuridici per le imprese</span>
+    <h1>Recupero crediti all'estero: primo orientamento</h1>
+    <p class="lead">Rispondi a poche domande sul credito: vedi quali strade valutare e cosa controllare prima di muoverti.</p>
+  </header>
+
+  <main>
+    <section class="card" id="formcard" aria-label="Dati del credito">
+      <form method="post" action="#" onsubmit="return false" id="form" novalidate>
+        <fieldset class="set">
+          <legend class="grp">Le parti</legend>
+          <div class="grid">
+            <div class="field" id="f-debtor"><label for="debtor">Domicilio o residenza abituale del debitore (per società verificare i criteri normativi)</label><select id="debtor" aria-describedby="debtor-e"><option value="">Seleziona</option><option value="at">Austria</option><option value="be">Belgio</option><option value="bg">Bulgaria</option><option value="hr">Croazia</option><option value="cy">Cipro</option><option value="cz">Cechia</option><option value="ee">Estonia</option><option value="fi">Finlandia</option><option value="fr">Francia</option><option value="de">Germania</option><option value="gr">Grecia</option><option value="hu">Ungheria</option><option value="ie">Irlanda</option><option value="it">Italia</option><option value="lv">Lettonia</option><option value="lt">Lituania</option><option value="lu">Lussemburgo</option><option value="mt">Malta</option><option value="nl">Paesi Bassi</option><option value="pl">Polonia</option><option value="pt">Portogallo</option><option value="ro">Romania</option><option value="sk">Slovacchia</option><option value="si">Slovenia</option><option value="es">Spagna</option><option value="se">Svezia</option><option value="dk">Danimarca</option><option value="uk">Regno Unito</option><option value="other">Altro Stato extra UE</option><option value="unknown">Non so</option></select><div class="err" id="debtor-e" role="alert"></div></div>
+            <div class="field" id="f-creditor"><label for="creditor">Domicilio o residenza abituale del creditore (per società verificare i criteri normativi)</label><select id="creditor" aria-describedby="creditor-e"><option value="">Seleziona</option><option value="at">Austria</option><option value="be">Belgio</option><option value="bg">Bulgaria</option><option value="hr">Croazia</option><option value="cy">Cipro</option><option value="cz">Cechia</option><option value="ee">Estonia</option><option value="fi">Finlandia</option><option value="fr">Francia</option><option value="de">Germania</option><option value="gr">Grecia</option><option value="hu">Ungheria</option><option value="ie">Irlanda</option><option value="it">Italia</option><option value="lv">Lettonia</option><option value="lt">Lituania</option><option value="lu">Lussemburgo</option><option value="mt">Malta</option><option value="nl">Paesi Bassi</option><option value="pl">Polonia</option><option value="pt">Portogallo</option><option value="ro">Romania</option><option value="sk">Slovacchia</option><option value="si">Slovenia</option><option value="es">Spagna</option><option value="se">Svezia</option><option value="dk">Danimarca</option><option value="uk">Regno Unito</option><option value="other">Altro Stato extra UE</option><option value="unknown">Non so</option></select><div class="err" id="creditor-e" role="alert"></div></div>
+            <div class="field" id="f-forum"><label for="forum">Cosa dice il contratto sul giudice competente?</label><select id="forum" aria-describedby="forum-e"><option value="">Seleziona</option><option value="it">Giudici italiani</option><option value="eu">Giudici di un altro Stato UE (verificare Stato esatto)</option><option value="extra">Giudici di uno Stato extra UE o della Danimarca</option><option value="arb">Arbitrato</option><option value="none">Niente, o non l'ho verificato</option></select><div class="err" id="forum-e" role="alert"></div></div>
+            <div class="field" id="f-court"><label for="court">Stato del giudice che si intende adire (non necessariamente quello della clausola)</label><select id="court" aria-describedby="court-e"><option value="">Seleziona</option><option value="at">Austria</option><option value="be">Belgio</option><option value="bg">Bulgaria</option><option value="hr">Croazia</option><option value="cy">Cipro</option><option value="cz">Cechia</option><option value="ee">Estonia</option><option value="fi">Finlandia</option><option value="fr">Francia</option><option value="de">Germania</option><option value="gr">Grecia</option><option value="hu">Ungheria</option><option value="ie">Irlanda</option><option value="it">Italia</option><option value="lv">Lettonia</option><option value="lt">Lituania</option><option value="lu">Lussemburgo</option><option value="mt">Malta</option><option value="nl">Paesi Bassi</option><option value="pl">Polonia</option><option value="pt">Portogallo</option><option value="ro">Romania</option><option value="sk">Slovacchia</option><option value="si">Slovenia</option><option value="es">Spagna</option><option value="se">Svezia</option><option value="dk">Danimarca</option><option value="other">Extra UE</option><option value="unknown">Da individuare</option></select><div class="err" id="court-e" role="alert"></div></div><div class="field" id="f-scope"><label for="scope">Natura del credito</label><select id="scope" aria-describedby="scope-e"><option value="">Seleziona</option><option value="trade">Contratto commerciale tra imprese</option><option value="consumer">Contratto con consumatore</option><option value="excluded">Materia fiscale, doganale, amministrativa, insolvenza, successione o previdenza</option><option value="other">Altra materia civile o commerciale / da verificare</option></select><div class="err" id="scope-e" role="alert"></div></div><div class="field" id="f-fixed"><label for="fixed">Importo pecuniario determinato?</label><select id="fixed" aria-describedby="fixed-e"><option value="">Seleziona</option><option value="yes">Sì</option><option value="no">No</option><option value="unknown">Non so</option></select><div class="err" id="fixed-e" role="alert"></div></div><div class="field" id="f-assets"><label for="assets">Dove si trovano i beni da aggredire?</label><select id="assets" aria-describedby="assets-e"><option value="">Seleziona</option><option value="eu">Stato UE partecipante</option><option value="dk">Danimarca</option><option value="extra">Extra UE</option><option value="unknown">Non so</option></select><div class="err" id="assets-e" role="alert"></div></div><div class="field" id="f-jurisdiction"><label for="jurisdiction">Competenza del giudice già verificata da un professionista?</label><select id="jurisdiction" aria-describedby="jurisdiction-e"><option value="">Seleziona</option><option value="yes">Sì</option><option value="no">No</option><option value="unknown">Non so</option></select><div class="err" id="jurisdiction-e" role="alert"></div></div><div class="field" id="f-title"><label for="title">Esiste già un titolo esecutivo?</label><span class="hint">Per esempio una sentenza o un decreto ingiuntivo definitivo</span><select id="title" aria-describedby="title-e"><option value="">Seleziona</option><option value="yes">Sì</option><option value="no">No</option><option value="unknown">Non so</option></select><div class="err" id="title-e" role="alert"></div></div>
+          </div>
+        </fieldset>
+        <fieldset class="set">
+          <legend class="grp">Il credito</legend>
+          <div class="grid">
+            <div class="field" id="f-amount"><label for="amount">Capitale da recuperare (€)</label><span class="hint">Senza interessi e spese</span><input id="amount" type="number" inputmode="decimal" step="0.01" min="0" aria-describedby="amount-e"><div class="err" id="amount-e" role="alert"></div></div>
+            <div class="field" id="f-days"><label for="days">Giorni dalla scadenza</label><span class="hint">Scrivi 0 se non è ancora scaduto</span><input id="days" type="number" inputmode="numeric" step="1" min="0" aria-describedby="days-e"><div class="err" id="days-e" role="alert"></div></div>
+            <div class="field" id="f-due"><label for="due">Il credito è già esigibile?</label><select id="due" aria-describedby="due-e"><option value="">Seleziona</option><option value="yes">Sì</option><option value="no">No</option><option value="unknown">Non so</option></select><div class="err" id="due-e" role="alert"></div></div>
+            <div class="field" id="f-dispute"><label for="dispute">Il debitore lo contesta?</label><select id="dispute" aria-describedby="dispute-e"><option value="">Seleziona</option><option value="yes">Sì</option><option value="no">No</option><option value="unknown">Non so</option></select><div class="err" id="dispute-e" role="alert"></div></div>
+            <div class="field" id="f-proof"><label for="proof">Che documenti hai?</label><select id="proof" aria-describedby="proof-e"><option value="">Seleziona</option><option value="full">Contratto, fatture e prove di consegna</option><option value="partial">Documenti incompleti</option><option value="invoice">Solo fatture</option></select><div class="err" id="proof-e" role="alert"></div></div>
+          </div>
+        </fieldset>
+        <div class="formbtns">
+          <button type="submit" class="primary">Elabora l'orientamento</button>
+          <button type="reset">Azzera</button>
+        </div>
+      </form>
+      <p class="privacy">I dati restano nel tuo browser. Non inserire nomi di persone o società.</p>
+    </section>
+
+    <section id="result" hidden aria-live="polite" aria-label="Risultato" tabindex="-1">
+      <div class="card">
+        <div class="summary">
+          <span class="eyebrow">Primo orientamento</span>
+          <h2 id="rtitle"></h2>
+          <p id="rtext"></p>
+        </div>
+        <div id="groups"></div>
+      </div>
+      <div class="cta">
+        <h3>Vuoi un parere sul tuo caso?</h3>
+        <p>La consulenza preliminare dura 30 minuti, online o in studio. Condizioni e contatti sono nella pagina dedicata: porta con te questo riepilogo.</p>
+        <div class="actions">
+          <a class="btn solid" href="https://studiolegale-ivanogrimaldi.it/consulenza-online.html" target="_blank" rel="noopener">Informazioni sulla consulenza</a>
+          <button type="button" id="copy">Copia il riepilogo</button>
+          <button type="button" id="print">Stampa / salva PDF</button>
+          <button type="button" id="restart">Ricomincia</button>
+        </div>
+        <div class="status" id="copystatus" role="status"></div>
+      </div>
+    </section>
+  </main>
+  <div class="fine">
+    <p>Il presente software costituisce un servizio gratuito di analisi automatizzata, con finalità esclusivamente informative e orientative. I risultati, basati sui dati inseriti, hanno natura meramente indicativa, indiziaria e preliminare e non costituiscono consulenza legale, parere professionale, certificazione o accertamento giuridico. L’utilizzo non comporta il conferimento di un incarico professionale. Prima di assumere decisioni o iniziative, l’utente deve sottoporre la fattispecie concreta, la documentazione e i risultati a un avvocato di propria scelta mediante apposita consulenza legale, per verificare normativa vigente e giurisprudenza applicabile. Non inserire dati personali o documenti riservati.</p><p>Verificare giurisdizione, natura transfrontaliera e ambito della materia.</p>
+    <p>Non inserire nominativi o documenti riservati. I dati restano nel tuo browser e non vengono trasmessi.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function copyText(txt, statusEl) {
+    var done = function () { statusEl.textContent = "Riepilogo copiato. Incollalo in una email o in un messaggio."; };
+    var fail = function () {
+      var ta = document.createElement("textarea"); ta.value = txt; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (err) {}
+      document.body.removeChild(ta);
+      statusEl.textContent = ok ? "Riepilogo copiato." : "Non sono riuscito a copiare: seleziona il testo e copialo a mano.";
+    };
+    try { navigator.clipboard.writeText(txt).then(done, fail); } catch (err) { fail(); }
+  }
+  var printBtn = $("print"); if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+
+  var IDS = ["debtor", "creditor", "forum", "title", "amount", "days", "due", "dispute", "proof", "court", "scope", "fixed", "assets", "jurisdiction"];
+  var euro = function (x) { return x.toLocaleString("it-IT", { style: "currency", currency: "EUR" }); };
+  var summaryText = "";
+  function setErr(id, msg) {
+    var f = $("f-" + id), e = $(id + "-e");
+    e.textContent = msg || ""; f.classList.toggle("invalid", !!msg);
+    $(id).setAttribute("aria-invalid", msg ? "true" : "false");
+  }
+  function validate() {
+    var first = null, v = {};
+    IDS.forEach(function (id) {
+      setErr(id, "");
+      var raw = $(id).value;
+      if (raw === "") { setErr(id, id === "amount" || id === "days" ? "Inserisci un valore." : "Seleziona una risposta."); first = first || id; return; }
+      if (id === "amount" || id === "days") {
+        var x = Number(raw);
+        if (!Number.isFinite(x) || x < 0 || x > 1e12) { setErr(id, "Inserisci un valore valido tra zero e 1.000 miliardi."); first = first || id; return; }
+        if (id === "amount" && Math.abs(x*100-Math.round(x*100))>0.001) { setErr(id,"Inserisci al massimo due decimali."); first=first||id; return; }
+        if (id === "amount" && x === 0) { setErr(id, "Inserisci un importo maggiore di zero."); first = first || id; return; }
+        if (id === "days" && Math.floor(x) !== x) { setErr(id, "Inserisci un numero intero di giorni."); first = first || id; return; }
+        v[id] = x;
+      } else v[id] = raw;
+    });
+    return { first: first, v: v };
+  }
+
+  function compute(v) {
+    var items = [];   // {g: gruppo, s: 2|1|0, t: testo}
+    var G1 = "Da verificare per prima", G2 = "Strade da valutare", G3 = "Prove, tempi e tutela";
+    var eu = ['at', 'be', 'bg', 'hr', 'cy', 'cz', 'ee', 'fi', 'fr', 'de', 'gr', 'hu', 'ie', 'it', 'lv', 'lt', 'lu', 'mt', 'nl', 'pl', 'pt', 'ro', 'sk', 'si', 'es', 'se'];
+    
+    var cross = eu.includes(v.court) && [v.creditor,v.debtor].some(x=>eu.includes(x)&&x!==v.court);
+    var conflict = (v.forum==='it' && v.court!=='it') || (v.forum==='eu' && (!eu.includes(v.court) || v.court==='it')) || (v.forum==='extra' && eu.includes(v.court));
+    var ready = cross && v.scope==='trade' && v.jurisdiction==='yes' && v.forum!=='arb' && !conflict; 
+    function add(g,s,t){items.push({g,s,t});}
+    if(conflict) add(G1,2,'Il giudice indicato non coincide con la categoria di foro contrattuale selezionata: verificare efficacia della clausola ed eventuali deroghe.');
+    if(v.jurisdiction!=='yes') add(G1,2,'Verificare competenza internazionale e territoriale: Bruxelles I bis, ove applicabile, inclusi foro generale, foro contrattuale e clausole di scelta del giudice. La legge applicabile è questione distinta (Roma I).');
+    if(v.scope==='consumer') add(G1,2,'Consumatore: verificare le regole protettive di competenza, incluso art. 6(2) Reg. 1896/2006 se il consumatore è convenuto. Nessuna indicazione automatica.');
+    if(v.scope==='excluded'||v.scope==='other') add(G1,2,'Verificare ambito materiale ed esclusioni specifiche dei due regolamenti; nessuna indicazione automatica.');
+    if(v.forum==='arb') add(G1,2,'Verificare validità e portata della clausola arbitrale prima di agire.');
+    if(v.due!=='yes'||v.fixed!=='yes') add(G1,2,'Accertare esigibilità e determinazione del credito.');
+    if(v.title==='yes') add(G2,1,'Titolo esistente: verificare esecutività, notifiche, certificati e regime di circolazione; evitare duplicazione del giudizio.');
+    else if(v.title==='unknown') add(G1,2,'Accertare se esiste già un titolo.');
+    else if(ready){
+      if(v.due==='yes'&&v.fixed==='yes') add(G2,1,'Ingiunzione europea: percorso da valutare senza massimale generale. Formulario A; opposizione entro 30 giorni dalla notifica, senza obbligo di motivazione (art. 16). In caso di opposizione, salvo richiesta di estinzione, verificare prosecuzione secondo il procedimento europeo di modesta entità se applicabile oppure il rito civile nazionale appropriato (art. 17). '+(v.dispute==='no'?'':'Una contestazione già nota rende normalmente preferibile valutare un giudizio di cognizione; non è di per sé un requisito formale negativo dell’art. 4.'));
+      if(v.amount<=5000) add(G2,1,'Controversie europee di modesta entità: percorso da valutare anche per crediti contestati; esigibilità e fondatezza della domanda restano da accertare. Valore non superiore a 5.000 euro alla ricezione della domanda, esclusi interessi, diritti e spese. Il presente strumento è limitato ai crediti pecuniari commerciali; il regolamento può coprire anche altre domande. Formulario A; risposta del convenuto entro 30 giorni dalla notifica; verificare eventuale riconvenzionale oltre soglia.');
+      if(v.amount>5000) add(G2,1,'La domanda supera la soglia del procedimento europeo di modesta entità; valutare altri procedimenti.');
+    } else add(G2,1,cross?'Requisito geografico potenzialmente presente, ma altri presupposti restano da verificare.':'Requisito transfrontaliero non dimostrato: almeno una parte deve essere domiciliata o abitualmente residente in uno Stato membro partecipante diverso da quello del giudice adito.');
+    add(G3,1,v.assets==='eu'?'Beni in UE: verificare titolo, certificati e legge dello Stato di esecuzione.':'Beni in Danimarca, Stato terzo o luogo ignoto: verificare regime di riconoscimento ed esecuzione, convenzioni e diritto locale.');
+    add(G3,0,'Notifica internazionale: verificare Reg. UE 2020/1784 ove applicabile, altrimenti convenzioni e diritto locale.');
+    if (v.proof !== "full") items.push({ g: G3, s: 1, t: "Documenti: completa e metti in ordine contratto, ordini, fatture, prove di consegna e solleciti prima di qualsiasi azione." });
+    if (v.days > 180) items.push({ g: G3, s: 1, t: "Ritardo di " + v.days + " giorni: non attendere oltre. Verifica prescrizione e decorrenza degli interessi, che dipendono dalla legge applicabile." });
+    else items.push({ g: G3, s: 0, t: "Tempi: i termini di prescrizione e gli interessi dipendono dalla legge applicabile al contratto. Controllali presto." });
+    if (v.assets === "eu" && v.forum !== "arb") items.push({ g: G3, s: 0, t: "Tutela del credito: in situazioni transfrontaliere con conti bancari in Stati partecipanti esiste una misura europea di sequestro conservativo dei conti (regolamento (UE) 655/2014). Verifica presupposti e condizioni con un professionista." });
+    items.push({ g: G3, s: 0, t: "Solvibilità e costi: verifica se il debitore ha beni aggredibili e confronta i costi della procedura con il valore del credito (" + euro(v.amount) + ")." });
+    return items;
+  }
+
+  var pillCls = { 2: "crit", 1: "warn", 0: "ok" }, pillLab = { 2: "Priorità", 1: "Da verificare", 0: "Da considerare" };
+  function render(v) {
+    var items = compute(v);
+    var anyPrio = items.some(function (i) { return i.s === 2 && i.g === "Da verificare per prima"; });
+    var title = anyPrio ? "Ci sono passaggi da chiarire prima di agire" : "Il quadro indica alcune strade da valutare";
+    var text = "Credito dichiarato di " + euro(v.amount) + ". L'orientamento dipende da sede delle parti, giudice competente e natura del credito: non sostituisce l'esame del caso.";
+    $("rtitle").textContent = title; $("rtext").textContent = text;
+    var order = ["Da verificare per prima", "Strade da valutare", "Prove, tempi e tutela"], html = "", lines = ["Recupero crediti all'estero: " + title, text];
+    order.forEach(function (g) {
+      var list = items.filter(function (i) { return i.g === g; }).sort(function (a, b) { return b.s - a.s; });
+      if (!list.length) return;
+      html += '<h3 class="grouptitle">' + g + '</h3><ul class="todo">' + list.map(function (i) {
+        return '<li><div class="row"><span class="pill ' + pillCls[i.s] + '">' + pillLab[i.s] + '</span></div><div class="tip" style="color:var(--ink)">' + esc(i.t) + '</div></li>';
+      }).join("") + "</ul>";
+      lines.push("", g + ":"); list.forEach(function (i) { lines.push("- [" + pillLab[i.s] + "] " + i.t); });
+    });
+    lines.push("", "Orientamento informativo: non è consulenza legale.");
+    $("groups").innerHTML = html; summaryText = lines.join("\n");
+    $("formcard").hidden = true; $("result").hidden = false;
+    window.scrollTo({ top: 0, behavior: "auto" }); $("result").focus({ preventScroll: true });
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault(); var res = validate();
+    if (res.first) { $(res.first).focus(); return; }
+    render(res.v);
+  });
+  $("form").addEventListener("reset", function () { setTimeout(function () { IDS.forEach(function (id) { setErr(id, ""); }); }, 0); });
+  $("restart").addEventListener("click", function () { $("result").hidden = true; $("formcard").hidden = false; $("copystatus").textContent = ""; window.scrollTo({ top: 0, behavior: "auto" }); $("debtor").focus(); });
+  $("copy").addEventListener("click", function () { copyText(summaryText, $("copystatus")); });
+})();
+</script>
+<footer style="max-width:760px;margin:24px auto;padding:16px;font-size:14px"><strong>Riferimenti normativi / Legal references</strong><ul><li><a href="https://eur-lex.europa.eu/eli/reg/2006/1896/2025-05-01" rel="noopener noreferrer" target="_blank">Reg. 1896/2006</a></li><li><a href="https://eur-lex.europa.eu/eli/reg/2007/861/2025-05-01" rel="noopener noreferrer" target="_blank">Reg. 861/2007</a></li><li><a href="https://eur-lex.europa.eu/eli/reg/2012/1215/oj" rel="noopener noreferrer" target="_blank">Reg. 1215/2012</a></li></ul></footer><section id="extra-tool" style="max-width:760px;margin:24px auto;padding:20px;border:1px solid #aaa;border-radius:12px"><h2>Calcolo indicativo degli interessi moratori</h2><form method="post" action="#" onsubmit="return false" id="extra-form"><label>Capitale (€)<input name="p" type="number" min="0.01" step="0.01" required></label><label>Giorni di mora nel periodo<input name="d" type="number" min="0" max="36500" required></label><label>Tasso annuo applicabile al periodo (%)<input name="r" type="number" min="0" max="100" step="0.001" required></label><label>Base annua di calcolo<select name="b"><option>365</option><option>366</option></select></label><button type="submit">Elabora / Calculate</button></form><p id="extra-output" aria-live="polite" role="status" style="white-space:pre-wrap"></p><p>D.Lgs. 231/2002, artt. 2, 4–6, ove applicabile alle transazioni commerciali. Il tasso legale di mora è normalmente il tasso di riferimento maggiorato di otto punti percentuali; verificare semestre, deroghe e disciplina speciale. Non applicare automaticamente ai consumatori. Inserire il tasso verificato per ciascun periodo; ripetere il calcolo quando cambia il tasso o il capitale. Non determina automaticamente il tasso legale, la decorrenza o il rimborso forfettario di 40 euro.</p><button type="button" onclick="window.print()">Stampa / Print</button></section><style>#extra-form label{display:block;margin:12px 0}#extra-form input,#extra-form select{display:block;width:100%;max-width:100%;box-sizing:border-box}@media print{#extra-tool button{display:none}}</style><script>(()=>{const f=document.getElementById('extra-form'),out=document.getElementById('extra-output'),eur=x=>x.toLocaleString('it-IT',{style:'currency',currency:'EUR'});f.addEventListener('input',()=>out.textContent='');f.addEventListener('submit',e=>{e.preventDefault();const i=+f.p.value*+f.r.value/100*+f.d.value/+f.b.value;if(!Number.isFinite(i)||!Number.isFinite(+f.p.value+i)||+f.p.value<=0||+f.r.value<0||!Number.isInteger(+f.d.value)||+f.d.value<0){out.textContent="Controllare capitale, tasso e giorni.";return;}out.textContent=`Interessi semplici: ${eur(i)} | Capitale e interessi: ${eur(+f.p.value+i)}.`;});})();</script><section id="advanced" style="max-width:760px;margin:24px auto;padding:20px;border:1px solid #aaa;border-radius:12px"><h2>Interessi per periodi multipli / Multi-period interest</h2><form method="post" action="#" onsubmit="return false" id="advanced-form"><div id="periods"></div><button type="button" id="add-period">Aggiungi periodo / Add period</button> <button>Calcola / Calculate</button></form><p>Interessi semplici, senza capitalizzazione. Giorni e tassi da verificare; periodi consecutivi non sovrapposti, capitale residuo aggiornato dopo pagamenti. Non determina il tasso legale. / Simple interest, no compounding. Verify days and rates; use non-overlapping periods and update outstanding principal after payments. Does not determine statutory rates.</p><p id="advanced-result" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><button type="button" onclick="window.print()">Stampa / Print</button></section><style>#advanced label{display:block;margin:10px 0}#advanced input,#advanced select{display:block;width:100%;box-sizing:border-box}#advanced table{width:100%;font-size:14px}@media print{#advanced button{display:none}}</style><script>(()=>{const f=document.querySelector('#advanced-form'),o=document.querySelector('#advanced-result'),p=document.querySelector('#periods');let n=0;function add(){if(n>=60)return;n++;p.insertAdjacentHTML('beforeend',`<fieldset><legend>Periodo / Period ${n}</legend><label>Capitale / Principal (€)<input type="number" min="0" step="0.01" required name="p${n}"></label><label>Tasso annuo / Annual rate (%)<input type="number" min="0" step="0.0001" required name="r${n}"></label><label>Giorni / Days<input type="number" min="0" step="1" required name="d${n}"></label><label>Base annua / Year basis<select name="b${n}"><option>365</option><option>366</option><option>360</option></select></label></fieldset>`);o.textContent=''}add();document.querySelector('#add-period').onclick=add;f.oninput=()=>o.textContent='';f.onsubmit=e=>{e.preventDefault();let total=0,lines=[];for(let i=1;i<=n;i++){let x=+f.elements['p'+i].value*+f.elements['r'+i].value/100*+f.elements['d'+i].value/+f.elements['b'+i].value;total+=x;lines.push(i+': '+x.toFixed(2)+' EUR')}o.textContent=Number.isFinite(total)?lines.join('\n')+'\nTotale / Total: '+total.toFixed(2)+' EUR':'Valori non validi / Invalid values'};})();</script><script defer src="/analytics-consent.js"></script>
+<aside style="max-width:760px;margin:20px auto;padding:12px;font-size:13px" aria-label="Version">Versione tecnica: 2026-12-11. Revisione normativa integrale non ancora conclusa. Verificare le fonti vigenti prima di utilizzare i risultati.</aside><noscript><p role="alert">Per utilizzare gli strumenti è necessario JavaScript. Non inserire dati se gli script sono disattivati.</p><style>form{display:none!important}</style></noscript><section aria-label="Nota di revisione giuridica" style="max-width:760px;margin:20px auto;padding:16px;line-height:1.6"><strong>Nota di revisione giuridica — 11/12/2026</strong><p>Verificare separatamente prescrizione, giurisdizione, legge applicabile e solvibilità. Il limite di 5.000 euro riguarda il valore della domanda, non il totale comprensivo di interessi, diritti e spese.</p><p><a href="https://eur-lex.europa.eu/eli/reg/2007/861" rel="noopener noreferrer">Fonte ufficiale</a></p></section><script>(()=>{const a=document.getElementById('usage-accept'), status=document.getElementById('usage-status');const lang=()=>document.documentElement.lang==='en';const sync=()=>{status.textContent=a.checked?'':(lang()?'Read and acknowledge the notice before using the tool.':'Prendere visione delle avvertenze prima di utilizzare lo strumento.');document.querySelectorAll('form, #ai-liability').forEach(f=>{f.inert=!a.checked;});};a.addEventListener('change',sync);document.addEventListener('submit',e=>{if(!a.checked){e.preventDefault();e.stopImmediatePropagation();a.focus();}},true);document.addEventListener('click',e=>{if(!a.checked&&e.target.closest('form,#ai-liability')){e.preventDefault();e.stopImmediatePropagation();a.focus();}},true);new MutationObserver(()=>{document.getElementById('usage-heading').textContent=lang()?'Terms of use':'Avvertenze sull’utilizzo';document.getElementById('usage-text').textContent=lang()?"This software is a free automated analysis service for information and guidance only. Results are preliminary, indicative and based on user inputs; they do not constitute legal advice, a professional opinion, certification or a legal determination. Use does not establish a professional engagement. Before taking any decision or action, the user must seek legal advice from a lawyer of their choice to review the specific facts, documents, results, current law and applicable case law. Do not enter personal data or confidential documents.":"Il presente software costituisce un servizio gratuito di analisi automatizzata, con finalità esclusivamente informative e orientative. I risultati, basati sui dati inseriti, hanno natura meramente indicativa, indiziaria e preliminare e non costituiscono consulenza legale, parere professionale, certificazione o accertamento giuridico. L’utilizzo non comporta il conferimento di un incarico professionale. Prima di assumere decisioni o iniziative, l’utente deve sottoporre la fattispecie concreta, la documentazione e i risultati a un avvocato di propria scelta mediante apposita consulenza legale, per verificare normativa vigente e giurisprudenza applicabile. Non inserire dati personali o documenti riservati.";document.getElementById('usage-label').textContent=lang()?'I have read and understood the information above.':'Dichiaro di aver letto e compreso le avvertenze.';sync();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});sync();})();</script></body>
+</html>
